@@ -212,6 +212,51 @@ export class EncryptedVault {
     return results;
   }
 
+  /** Deletes only collections that failed to decrypt. Readable collections stay. */
+  async resetUnreadableCollections(): Promise<VaultCollectionKey[]> {
+    const cols = this.getUnreadableCollections();
+    if (cols.length === 0) return [];
+    const db = await getDb();
+    await Promise.all(cols.map((c) => db.delete(STORE_NAME, recordKey(this.namespace, c))));
+    for (const c of cols) this.unreadable.delete(c);
+    return cols;
+  }
+
+  async readRawCiphertext(collection: VaultCollectionKey): Promise<string | undefined> {
+    const db = await getDb();
+    const rec = (await db.get(
+      STORE_NAME,
+      recordKey(this.namespace, collection)
+    )) as StoredCipherRecord | undefined;
+    return rec?.ciphertext;
+  }
+
+  async hasAnyRecord(): Promise<boolean> {
+    const db = await getDb();
+    const keys: VaultCollectionKey[] = ["contacts", "schedules", "rules", "intents"];
+    for (const c of keys) {
+      const rec = await db.get(STORE_NAME, recordKey(this.namespace, c));
+      if (rec) return true;
+    }
+    return false;
+  }
+
+  /** Replace an unreadable collection only after it has been decrypted with a previous key. */
+  async restoreCollection<T>(collection: VaultCollectionKey, value: T): Promise<void> {
+    this.unreadable.delete(collection);
+    const db = await getDb();
+    const ciphertext = await encryptVaultJson(this.storageKey, value);
+    await db.put(STORE_NAME, {
+      id: recordKey(this.namespace, collection),
+      ciphertext,
+      updatedAt: Date.now(),
+    } satisfies StoredCipherRecord);
+  }
+
+  clearUnreadableMarks(): void {
+    this.unreadable.clear();
+  }
+
   async clearAll(): Promise<void> {
     const db = await getDb();
     const keys: VaultCollectionKey[] = ["contacts", "schedules", "rules", "intents"];
@@ -274,4 +319,23 @@ export async function getOrCreateLocalTestSeed(
   crypto.getRandomValues(fresh);
   await backing.set(DEFAULT_SEED_KEY, fresh);
   return fresh;
+}
+
+export async function namespaceHasRecords(namespace: string): Promise<boolean> {
+  const db = await getDb();
+  const keys: VaultCollectionKey[] = ["contacts", "schedules", "rules", "intents"];
+  for (const c of keys) {
+    const rec = await db.get(STORE_NAME, recordKey(namespace, c));
+    if (rec) return true;
+  }
+  return false;
+}
+
+export async function readNamespaceCiphertext(
+  namespace: string,
+  collection: VaultCollectionKey
+): Promise<string | undefined> {
+  const db = await getDb();
+  const rec = (await db.get(STORE_NAME, recordKey(namespace, collection))) as StoredCipherRecord | undefined;
+  return rec?.ciphertext;
 }

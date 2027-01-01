@@ -1,6 +1,7 @@
 "use client";
 
 import { buildAgentRequestPayload } from "@/lib/agent/sanitize";
+import { reconcileAgentProposal } from "@/lib/agent/reconcile";
 
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -111,7 +112,20 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Agent request failed");
 
-      const proposal: AgentProposal | undefined = data.proposal;
+      const reconciled = data.proposal
+        ? reconcileAgentProposal({
+            message: raw,
+            proposal: data.proposal,
+            reply: typeof data.reply === "string" ? data.reply : "",
+            context: {
+              knownNicknames: contacts.map((c) => c.nickname),
+              perPaymentCapUsd: rules.perPaymentCapUsd,
+              dailyCapUsd: rules.dailyCapUsd,
+            },
+          })
+        : null;
+      const proposal: AgentProposal | undefined = reconciled?.proposal ?? data.proposal;
+      if (reconciled) data.reply = reconciled.reply;
       let policy = undefined;
       let proposalState: ChatMessage["proposalState"] = "pending";
 

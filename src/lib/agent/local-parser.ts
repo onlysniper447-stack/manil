@@ -31,11 +31,12 @@ export function parseMessageLocally(
   // 1. Set spending limits
   if (/(limit|cap|max)/.test(lower) && /\d/.test(lower)) {
     const perMatch =
-      lower.match(/(?:per[- ]?payment|per[- ]?tx|single|payment)\s*(?:limit|cap|of|is|to|=)?\s*\$?(\d+(?:\.\d+)?)/) ??
-      lower.match(/(?:limit|cap)\s*(?:is|to|of|=)?\s*\$?(\d+(?:\.\d+)?)\s*(?:usdt|usdc|usd)?\s*(?:per[- ]?payment|per[- ]?tx)?/);
+      lower.match(/(?:each|per|single)\s+payment\s+(?:cap|limit)?\s*(?:at|of|to|is|=)?\s*\$?(\d+(?:\.\d+)?)/) ??
+      lower.match(/(?:per[- ]?payment|per[- ]?tx)\s*(?:limit|cap)?\s*(?:at|of|to|is|=)?\s*\$?(\d+(?:\.\d+)?)/) ??
+      lower.match(/(?:limit|cap)\s*(?:each|per|single)?\s*(?:payment)?\s*(?:at|is|to|of|=)?\s*\$?(\d+(?:\.\d+)?)/);
     const dailyMatch =
-      lower.match(/(?:daily|per[- ]?day|day)\s*(?:limit|cap)?\s*(?:of|is|to|=)?\s*\$?(\d+(?:\.\d+)?)/) ??
-      lower.match(/\$?(\d+(?:\.\d+)?)\s*(?:usdt|usdc|usd)?\s*(?:daily|per[- ]?day|a day)/);
+      lower.match(/\$?(\d+(?:\.\d+)?)\s*(?:usdt|usdc|usd)?\s*(?:a day|per[- ]?day|daily|\/\s*day)/) ??
+      lower.match(/(?:daily|per[- ]?day)\s*(?:limit|cap)?\s*(?:at|of|is|to|=)?\s*\$?(\d+(?:\.\d+)?)/);
 
     const perPaymentCapUsd = perMatch ? Number.parseFloat(perMatch[1]) : undefined;
     const dailyCapUsd = dailyMatch ? Number.parseFloat(dailyMatch[1]) : undefined;
