@@ -14,7 +14,6 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserPlus,
   Wallet,
 } from "lucide-react";
@@ -329,24 +328,19 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
   }
 
   return (
-    <Card className="flex flex-col h-[calc(100vh-6.25rem)] min-h-[540px] overflow-hidden">
+    <Card className="flex flex-col h-[calc(100vh-5.5rem)] min-h-[520px] overflow-hidden">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-white/[0.015]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[var(--accent-sand-dim)] border border-[#7EC4EA]/30 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-sand)]" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Payment Agent
-            </h2>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Drafts payouts · Local rules · You sign
-            </p>
-          </div>
+      <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[#081320]">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            Payment Agent
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] truncate">
+            Local rules · You always sign
+          </p>
         </div>
-        <Badge tone="shield">
-          <Lock className="w-3 h-3" />
+        <Badge tone="shield" className="shrink-0">
+          <Lock className="w-3 h-3" aria-hidden="true" />
           Nicknames only
         </Badge>
       </div>
@@ -439,7 +433,7 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
 
               {/* Structured Proposal Card */}
               {msg.proposal && msg.proposal.type !== "answer" && (
-                <div className={`w-full max-w-[92%] mt-2.5 rounded-xl bg-[#081522] border border-[var(--border-strong)] border-l-2 p-4 space-y-3 shadow-[0_12px_30px_-16px_rgba(0,0,0,0.85)] manil-reveal ${msg.proposalState === "blocked" ? "border-l-[#F87171]" : msg.proposalState === "executed" || msg.policy?.allowed ? "border-l-[#3DCDC0]" : "border-l-[#7EC4EA]"}`}>
+                <div className={`w-full max-w-[92%] mt-2.5 rounded-xl bg-[#081522] border border-[var(--border-strong)] border-l-2 p-4 space-y-3  ${msg.proposalState === "blocked" ? "border-l-[#F87171]" : msg.proposalState === "executed" || msg.policy?.allowed ? "border-l-[#3DCDC0]" : "border-l-[#7EC4EA]"}`}>
                   {/* Proposal Header */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
