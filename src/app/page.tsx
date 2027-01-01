@@ -1,93 +1,70 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookLock,
-  Eye,
-  EyeOff,
-  Lock,
-  Play,
-  ShieldCheck,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Eye, Lock } from "lucide-react";
 import { ManilLogo } from "@/components/ui/primitives";
 
-const PAIRS = [
+const PROBLEMS = [
   {
-    n: "01",
-    problemTitle: "Public payroll",
-    problem: "Repeat BSC payouts expose your whole payroll on BscScan.",
-    solutionTitle: "Shielded transfers",
-    solution: "AnomaPay hides recipient and amount on-chain.",
+    num: "01",
+    problemLabel: "Public payroll",
+    problem: "Repeat BSC payouts expose your recipients and amounts on BscScan.",
+    fixLabel: "Shielded transfers",
+    fix: "AnomaPay hides sender, recipient, and amount on-chain.",
   },
   {
-    n: "02",
-    problemTitle: "Fiddly private UX",
-    problem: "Copying 184-char Pay Addresses every week is painful.",
-    solutionTitle: "Save payees once",
-    solution: 'Encrypted local memory. Type "Pay Tunde 15 USDT every week."',
+    num: "02",
+    problemLabel: "Fragile private UX",
+    problem: "Copying 184-character Pay Addresses every week invites costly mistakes.",
+    fixLabel: "Encrypted payee book",
+    fix: "Save payees once in local IndexedDB. Type \"Pay Tunde 15 USDT every week.\"",
   },
   {
-    n: "03",
-    problemTitle: "Risky AI payments",
-    problem: "Hosted agents leak contacts and can overspend.",
-    solutionTitle: "Local rules & keys",
-    solution: "Caps run in your browser. Only nicknames go to the model.",
+    num: "03",
+    problemLabel: "Hosted AI risk",
+    problem: "Cloud agents see your contact graph and can trigger unintended spend.",
+    fixLabel: "Local rules and keys",
+    fix: "Spending caps run in your browser. Only nicknames reach the model.",
   },
 ];
 
 const STEPS = [
   {
-    n: "01",
-    icon: Wallet,
+    num: "01",
     title: "Connect on BSC",
-    body: "Sign once to derive your local AnomaPay keyring.",
+    body: "Sign one origin-bound message to derive your local AnomaPay keyring.",
   },
   {
-    n: "02",
-    icon: BookLock,
-    title: "Save payees & caps",
-    body: "Store Pay Addresses, schedules, and limits in encrypted IndexedDB.",
+    num: "02",
+    title: "Save payees and caps",
+    body: "Store Pay Addresses, recurring schedules, and daily limits in encrypted IndexedDB.",
   },
   {
-    n: "03",
-    icon: ShieldCheck,
-    title: "Approve & send",
-    body: "Type the payout, review the cap check, and sign.",
+    num: "03",
+    title: "Review and sign",
+    body: "Draft a payout in plain text, verify the local policy check, and sign in your wallet.",
   },
 ];
 
-export default function LandingPage() {
+export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#7EC4EA] focus:px-3.5 py-2 focus:text-sm focus:font-medium focus:text-[#06101C]"
-      >
-        Skip to content
-      </a>
-
-      {/* Navigation */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#06101C]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#07111d]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5 group" aria-label="Manil home">
-              <ManilLogo size={30} />
+            <Link href="/" className="flex items-center gap-2.5 rounded-md">
+              <ManilLogo size={26} />
               <span className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
                 Manil
               </span>
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-2.5 py-0.5 font-mono text-[10px] tracking-wide text-[#3DCDC0]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#3DCDC0] manil-pulse-dot" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-2 py-0.5 font-mono text-[11px] text-[var(--shield-emerald)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--shield-emerald)]" />
               BSC · AnomaPay v2
             </span>
           </div>
 
-          <nav
-            aria-label="Primary"
-            className="hidden items-center gap-7 text-sm text-[var(--text-secondary)] md:flex"
-          >
-            <a href="#problems" className="transition-colors hover:text-[var(--text-primary)]">
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm text-[var(--text-secondary)]">
+            <a href="#why" className="transition-colors hover:text-[var(--text-primary)]">
               Why Manil
             </a>
             <a href="#how" className="transition-colors hover:text-[var(--text-primary)]">
@@ -100,328 +77,274 @@ export default function LandingPage() {
 
           <Link
             href="/app"
-            className="manil-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all active:scale-[0.98]"
+            className="manil-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors"
           >
             Launch app
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </header>
 
-      <main id="main" className="flex-1">
+      <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 lg:pb-28 lg:pt-24">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-6 manil-reveal">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#7EC4EA]/25 bg-[var(--accent-sand-dim)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-sand)]">
-                <Lock className="h-3 w-3" aria-hidden />
+        <section className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-sky)]">
                 BNB Chain · AnomaPay v2
-              </div>
-
-              <h1 className="mt-6 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl lg:text-[3.5rem]">
+              </p>
+              <h1 className="mt-4 text-[2rem] sm:text-[2.625rem] lg:text-[2.875rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[var(--text-primary)]">
                 Remember who you pay.
                 <span className="block text-[var(--text-secondary)]">
                   Keep it off BscScan.
                 </span>
               </h1>
-
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-                Encrypted payee memory in your browser. Shielded payouts on BSC.
+              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                Encrypted payee memory in your browser, paired with shielded AnomaPay transfers and local spending caps on BSC.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   href="/app"
-                  className="manil-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium transition-all active:scale-[0.98]"
+                  className="manil-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-colors"
                 >
                   Open Manil
-                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <a
-                  href="#demo"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all hover:bg-[var(--bg-hover)] active:scale-[0.98]"
+                  href="#trust"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                 >
-                  <Play className="h-3.5 w-3.5 text-[var(--accent-sand)]" aria-hidden />
-                  Watch the demo
+                  Read trust model
                 </a>
               </div>
 
-              <p className="mt-6 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                BSC mainnet only (no testnet). Live transfers need real USDT or USDC.
+              <p className="mt-5 font-mono text-[11px] text-[var(--text-muted)]">
+                BSC mainnet only (no testnet). Live transfers send real USDT or USDC.
               </p>
             </div>
 
-            {/* Product Stage Illustration */}
-            <div className="lg:col-span-6 manil-reveal-delay-1" aria-hidden="true">
-              <div className="rounded-2xl manil-surface p-4 sm:p-5">
-                {/* Window chrome */}
-                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
-                  <div className="flex items-center gap-2">
-                    <ManilLogo size={20} />
-                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                      Payment Agent
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-2.5 py-0.5 font-mono text-[10px] text-[#3DCDC0]">
-                    <Lock className="h-2.5 w-2.5" />
+            {/* Product Stage Preview */}
+            <div className="lg:col-span-6">
+              <div className="rounded-xl manil-surface overflow-hidden">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[#081320] px-4 py-3">
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
+                    Payment Agent
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-2 py-0.5 font-mono text-[11px] text-[var(--shield-emerald)] whitespace-nowrap">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
                     Nicknames only
                   </span>
                 </div>
 
-                {/* User bubble */}
-                <div className="mt-4 flex justify-end">
-                  <div className="rounded-2xl rounded-br-sm border border-[var(--border-strong)] bg-[#16324E] px-4 py-2.5 text-sm text-[var(--text-primary)] shadow-sm">
-                    Pay Tunde 15 USDT every week
-                  </div>
-                </div>
-
-                {/* Structured Proposal Card */}
-                <div className="mt-3.5 rounded-xl border border-[var(--border-strong)] bg-[#081522] p-4 border-l-2 border-l-[#3DCDC0]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      Schedule 15 USDT to Tunde (weekly)
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#3DCDC0]/30 bg-[var(--shield-emerald-dim)] px-2 py-0.5 text-[10px] font-medium text-[#3DCDC0]">
-                      <ShieldCheck className="h-3 w-3" />
-                      Policy passed
-                    </span>
+                <div className="p-4 sm:p-5 space-y-4">
+                  {/* Sample user prompt */}
+                  <div className="flex justify-end">
+                    <div className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs sm:text-sm text-[var(--text-primary)]">
+                      Pay Tunde 15 USDT every week
+                    </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#0E2034] p-3 font-mono text-[11px]">
-                    <div>
-                      <span className="block text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                        Payee
+                  {/* Sample proposal card */}
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[#081320] p-4 space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                        Schedule 15 USDT to Tunde (weekly)
+                      </p>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-2 py-0.5 font-mono text-[11px] text-[var(--shield-emerald)] whitespace-nowrap shrink-0">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        Policy passed
                       </span>
-                      <span className="text-[var(--text-primary)]">Tunde</span>
                     </div>
-                    <div>
-                      <span className="block text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                        Amount
+
+                    <div className="grid grid-cols-3 gap-3 border-y border-[var(--border-subtle)] py-3 font-mono text-xs tabular-nums">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Payee</p>
+                        <p className="mt-1 text-[var(--text-primary)]">Tunde</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Amount</p>
+                        <p className="mt-1 text-[var(--text-primary)]">15.00 USDT</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Cap check</p>
+                        <p className="mt-1 text-[var(--shield-emerald)]">$15 / $20 max</p>
+                      </div>
+                    </div>
+
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                      Pay Address resolved locally in IndexedDB. Never sent to the model.
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <Link
+                        href="/app"
+                        className="manil-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
+                      >
+                        Confirm &amp; encrypt
+                      </Link>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        BSC Mainnet · ~20s prove
                       </span>
-                      <span className="tabular-nums text-[var(--accent-sand)]">15.00 USDT</span>
-                    </div>
-                    <div>
-                      <span className="block text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                        Cap check
-                      </span>
-                      <span className="tabular-nums text-[#3DCDC0]">$15 / $20 max</span>
-                    </div>
-                    <div className="col-span-3 border-t border-[var(--border-subtle)] pt-2 text-[10px] text-[#3DCDC0]">
-                      Pay Address resolved locally in IndexedDB · never sent to model
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="manil-btn-primary inline-flex rounded-lg px-3 py-1.5 text-xs font-medium">
-                      Confirm & encrypt
-                    </span>
-                    <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                      BSC Mainnet · ~18s prove
-                    </span>
-                  </div>
-                </div>
-
-                {/* Compact Observer Comparison Strip */}
-                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-subtle)] bg-[#081522] p-2.5 font-mono text-[10px]">
-                  <div className="rounded-lg border border-[#F87171]/20 bg-[#F87171]/[0.04] px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[#F87171] font-medium">
-                      <Eye className="h-3 w-3" />
-                      Plain BEP-20
+                  {/* Observer comparison strip */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-[11px]">
+                    <div className="rounded-lg border border-[#F87171]/25 bg-[var(--danger-coral-dim)] px-3 py-2.5">
+                      <p className="text-[var(--danger-coral)] font-medium">Plain BEP-20</p>
+                      <p className="mt-1 text-[var(--text-secondary)]">0xYou -&gt; 0xTunde · 15 USDT</p>
                     </div>
-                    <div className="mt-1 text-[var(--text-muted)] truncate">
-                      0xYou → 0xTunde · 15 USDT
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-[#3DCDC0]/25 bg-[#3DCDC0]/[0.05] px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[#3DCDC0] font-medium">
-                      <EyeOff className="h-3 w-3" />
-                      Manil · AnomaPay
-                    </div>
-                    <div className="mt-1 text-[#3DCDC0]/90 truncate">
-                      Protocol Adapter · Hidden
+                    <div className="rounded-lg border border-[#3DCDC0]/25 bg-[var(--shield-emerald-dim)] px-3 py-2.5">
+                      <p className="text-[var(--shield-emerald)] font-medium">Manil · AnomaPay</p>
+                      <p className="mt-1 text-[var(--text-secondary)]">Protocol Adapter · Hidden</p>
                     </div>
                   </div>
                 </div>
-
-                <p className="mt-3 text-[11px] text-[var(--text-muted)]">
-                  Example draft. Open the app for live encryption and rules.
-                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3 Simple Problem -> Solution Pairs */}
-        <section id="problems" className="border-t border-[var(--border-subtle)] bg-[#081522]/70">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--accent-sand)]">
-                Three problems, three fixes
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-                Repeat payouts leak privacy.
-              </h2>
+        {/* Why Manil: hairline split ledger */}
+        <section id="why" className="border-t border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-sky)]">
+              Three problems, three fixes
+            </p>
+            <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              Repeat payouts leak privacy.
+            </h2>
+
+            <div className="mt-8 rounded-xl manil-surface divide-y divide-[var(--border-subtle)] overflow-hidden">
+              {PROBLEMS.map((item) => (
+                <div
+                  key={item.num}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 px-5 py-5 sm:px-6"
+                >
+                  <div className="md:col-span-1 font-mono text-xs text-[var(--text-muted)] pt-0.5">
+                    {item.num}
+                  </div>
+                  <div className="md:col-span-5 space-y-1">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--danger-coral)]">
+                      Problem · {item.problemLabel}
+                    </p>
+                    <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                      {item.problem}
+                    </p>
+                  </div>
+                  <div className="md:col-span-6 md:border-l md:border-[var(--border-subtle)] md:pl-6 space-y-1">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--shield-emerald)]">
+                      Solution · {item.fixLabel}
+                    </p>
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {item.fix}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How it works: 3-column hairline rail */}
+        <section id="how" className="border-t border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-sky)]">
+                  How it works
+                </p>
+                <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                  Three steps. You always sign.
+                </h2>
+              </div>
+              <Link
+                href="/app"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-sky)] transition-colors hover:text-[var(--accent-sky-strong)]"
+              >
+                Try the workspace
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
 
-            <ol className="mt-12 space-y-4">
-              {PAIRS.map((pair) => (
+            <ol className="mt-8 grid grid-cols-1 md:grid-cols-3 border-t border-[var(--border-subtle)]">
+              {STEPS.map((step, idx) => (
                 <li
-                  key={pair.n}
-                  className="grid gap-4 rounded-2xl manil-surface p-5 sm:p-6 md:grid-cols-[3.5rem_1fr_1fr] md:items-start md:gap-8 transition-colors hover:border-[var(--border-strong)]"
+                  key={step.num}
+                  className={[
+                    "py-6 md:py-7",
+                    idx > 0 ? "border-t md:border-t-0 md:border-l border-[var(--border-subtle)] md:pl-7" : "",
+                    idx < STEPS.length - 1 ? "md:pr-7" : "",
+                  ].join(" ")}
                 >
-                  <div className="font-mono text-sm font-medium text-[var(--accent-sand)] pt-0.5">
-                    {pair.n}
-                  </div>
-
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F87171]/70" />
-                      Problem · {pair.problemTitle}
-                    </div>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--text-primary)]">
-                      {pair.problem}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl border border-[#3DCDC0]/20 bg-[#3DCDC0]/[0.04] p-4 md:-m-1">
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#3DCDC0]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#3DCDC0]" />
-                      Solution · {pair.solutionTitle}
-                    </div>
-                    <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                      {pair.solution}
-                    </p>
-                  </div>
+                  <span className="font-mono text-xs text-[var(--accent-sky)]">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-2.5 text-base font-semibold text-[var(--text-primary)]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {step.body}
+                  </p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how" className="border-t border-[var(--border-subtle)]">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--accent-sand)]">
-                  How it works
+        {/* Trust model */}
+        <section id="trust" className="border-t border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-sky)]">
+                  Trust model
                 </p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-                  Three steps. You always sign.
+                <h2 className="mt-2.5 text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                  What is hidden, and what is not.
                 </h2>
-              </div>
-              <Link
-                href="/app"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-sand)] hover:text-[var(--accent-sand-strong)] transition-colors"
-              >
-                Try the live workspace
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-
-            <ol className="mt-12 grid gap-5 md:grid-cols-3">
-              {STEPS.map((step) => {
-                const Icon = step.icon;
-                return (
-                  <li
-                    key={step.n}
-                    className="group rounded-2xl manil-surface p-6 transition-all hover:-translate-y-0.5 hover:border-[#7EC4EA]/35"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#7EC4EA]/25 bg-[var(--accent-sand-dim)] text-[var(--accent-sand)]">
-                        <Icon className="h-4 w-4" aria-hidden />
-                      </div>
-                      <span className="font-mono text-xs text-[var(--text-muted)]">{step.n}</span>
-                    </div>
-                    <h3 className="mt-5 text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                      {step.body}
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
-
-        {/* Honest Trust Note */}
-        <section id="trust" className="border-t border-[var(--border-subtle)] bg-[#081522]/70">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--accent-sand)]">
-                Trust model
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
-                What is hidden, and what is not.
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">
-                Shielded transfers hide the payout on BscScan. Surrounding steps stay visible.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-              <div className="rounded-2xl border border-[#3DCDC0]/25 bg-[radial-gradient(ellipse_at_top,rgba(61,205,192,0.12),transparent_65%),#0C1C2E] p-6">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#3DCDC0]">
-                  <ShieldCheck className="h-4 w-4" aria-hidden />
-                  Hidden on a shielded transfer
-                </div>
-                <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  <li>Recipient and amount on BscScan.</li>
-                  <li>Sender identity (via Protocol Adapter).</li>
-                  <li>Pay Addresses, schedules, and keys (encrypted locally).</li>
-                </ul>
-              </div>
-
-              <div className="rounded-2xl border border-[#F5B942]/25 bg-[radial-gradient(ellipse_at_top,rgba(245,185,66,0.1),transparent_65%),#0C1C2E] p-6">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#F5B942]">
-                  <Eye className="h-4 w-4" aria-hidden />
-                  Still visible
-                </div>
-                <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  <li>Deposits (Mint) and withdrawals (Burn) on BSC.</li>
-                  <li>Witness data during Anoma ZK proving.</li>
-                  <li>Discovery key held by the Galileo indexer.</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Demo Video Placeholder */}
-        <section id="demo" className="border-t border-[var(--border-subtle)]">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <div className="flex flex-col gap-5 rounded-2xl border border-dashed border-[var(--border-strong)] bg-white/[0.015] px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <div>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-sand)]">
-                  Demo · 2 min
-                </span>
-                <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                  Walkthrough video coming soon
-                </h2>
-                <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Not recorded yet. Try the live workspace in the meantime.
+                <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Shielded transfers hide the payout on BscScan. Surrounding steps remain visible.
                 </p>
               </div>
-              <Link
-                href="/app"
-                className="manil-btn-primary inline-flex shrink-0 items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium transition-all active:scale-[0.98]"
-              >
-                Open Manil
-                <ArrowUpRight className="h-4 w-4" aria-hidden />
-              </Link>
+
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl manil-surface p-5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[var(--shield-emerald)]">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    Hidden on a shielded transfer
+                  </div>
+                  <ul className="mt-4 space-y-2.5 text-sm text-[var(--text-secondary)]">
+                    <li>Recipient and amount on BscScan.</li>
+                    <li>Sender identity (via Protocol Adapter).</li>
+                    <li>Pay Addresses, schedules, and rules (encrypted locally).</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-xl manil-surface p-5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[var(--warn-amber)]">
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    Still visible
+                  </div>
+                  <ul className="mt-4 space-y-2.5 text-sm text-[var(--text-secondary)]">
+                    <li>Deposits (Mint) and withdrawals (Burn) on BSC.</li>
+                    <li>Witness data during Anoma ZK proving.</li>
+                    <li>Discovery key held by the Galileo indexer.</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[var(--border-subtle)] bg-[#050D18]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[var(--border-subtle)] bg-[#050d17]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-7 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-2.5">
-            <ManilLogo size={24} />
-            <p className="text-xs sm:text-sm">
+            <ManilLogo size={22} />
+            <p className="text-xs text-[var(--text-muted)]">
               Manil · BNB Chain Privacy Hackathon (AnomaPay track)
             </p>
           </div>
@@ -430,16 +353,16 @@ export default function LandingPage() {
               href="https://github.com/onlysniper447-stack/manil"
               target="_blank"
               rel="noreferrer"
-              className="transition-colors hover:text-[var(--text-primary)] hover:underline"
+              className="transition-colors hover:text-[var(--text-primary)]"
             >
               GitHub
             </a>
-            <span>[ADD_VIDEO_URL]</span>
             <Link
               href="/app"
-              className="text-[var(--accent-sand)] transition-colors hover:text-[var(--accent-sand-strong)] hover:underline"
+              className="inline-flex items-center gap-1 text-[var(--accent-sky)] transition-colors hover:text-[var(--accent-sky-strong)]"
             >
-              Launch app →
+              Open workspace
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>

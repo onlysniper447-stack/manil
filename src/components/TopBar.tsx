@@ -23,15 +23,15 @@ export function TopBar({ menuOpen, onToggleMenu, menuBtnRef }: TopBarProps) {
   const wrongChain = isConnected && chainId !== bsc.id;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#06101C]/85 backdrop-blur-xl">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#07111d]/95 backdrop-blur-sm">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2.5 rounded-md focus-visible:outline-none"
+            className="flex items-center gap-2.5 rounded-md"
             aria-label="Manil home"
           >
-            <ManilLogo size={28} />
+            <ManilLogo size={26} />
             <span className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
               Manil
             </span>
@@ -39,12 +39,12 @@ export function TopBar({ menuOpen, onToggleMenu, menuBtnRef }: TopBarProps) {
 
           <div className="hidden sm:flex items-center">
             {network.loading ? (
-              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-20" />
             ) : network.error ? (
               <Badge tone="warn">v2 offline</Badge>
             ) : (
               <Badge tone="shield">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3DCDC0] manil-pulse-dot" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--shield-emerald)]" />
                 BSC · v2
               </Badge>
             )}
@@ -62,7 +62,7 @@ export function TopBar({ menuOpen, onToggleMenu, menuBtnRef }: TopBarProps) {
                 if (injectedConn) connect({ connector: injectedConn, chainId: bsc.id });
               }}
             >
-              <Wallet className="w-3.5 h-3.5" />
+              <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               {connecting ? "Connecting…" : "Connect BSC"}
             </Button>
           ) : wrongChain ? (
@@ -87,9 +87,9 @@ export function TopBar({ menuOpen, onToggleMenu, menuBtnRef }: TopBarProps) {
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="manil-drawer"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#10243A] hover:bg-[#16324E] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-colors cursor-pointer"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
