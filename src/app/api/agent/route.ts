@@ -10,9 +10,8 @@ const RequestSchema = z.object({
   message: z.string().min(1).max(1000),
   context: z.object({
     knownNicknames: z.array(z.string().max(40)).max(100),
-    perPaymentCapUsd: z.number().nonnegative(),
-    dailyCapUsd: z.number().nonnegative(),
-    recentPaymentsSummary: z.array(z.string().max(160)).max(20),
+    perPaymentCapUsd: z.number().nonnegative().optional(),
+    dailyCapUsd: z.number().nonnegative().optional(),
   }),
 });
 
@@ -71,7 +70,7 @@ export async function POST(req: Request) {
         "You ONLY propose structured actions via tool calls. You NEVER execute transactions, sign keys, or override spending rules.",
         "Privacy rule: You only ever see contact nicknames, never Pay Addresses or private keys.",
         `Known payee nicknames: ${ctx.knownNicknames.length ? ctx.knownNicknames.join(", ") : "(none yet)"}.`,
-        `Current user spending caps: $${ctx.perPaymentCapUsd} per payment, $${ctx.dailyCapUsd} daily.`,
+        ...(ctx.perPaymentCapUsd !== undefined && ctx.dailyCapUsd !== undefined ? [`Current user spending caps: ${ctx.perPaymentCapUsd} per payment, ${ctx.dailyCapUsd} daily.`] : []),
         "Always call exactly one tool that best matches the user's intent, and provide a brief, plain-English confirmation message.",
       ].join("\n"),
       prompt: scrubbedMessage,

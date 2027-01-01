@@ -1,5 +1,7 @@
 "use client";
 
+import { buildAgentRequestPayload } from "@/lib/agent/sanitize";
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -92,23 +94,19 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
     setSending(true);
 
     try {
-      // Never send Pay Addresses to the LLM proxy — scrub client-side too
-      const safeMessage = raw.replace(/[A-Za-z0-9_-]{120,}/g, "[LOCAL_PAY_ADDRESS]");
+      // Build minimal scrubbed payload: no payment history, caps only when limit is mentioned,
+      // known contact Pay Addresses replaced with [CONTACT] client-side.
+      const payload = buildAgentRequestPayload({
+        rawMessage: raw,
+        contacts,
+        rules,
+      });
+      const safeMessage = payload.message;
 
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: safeMessage,
-          context: {
-            knownNicknames: contacts.map((c) => c.nickname),
-            perPaymentCapUsd: rules.perPaymentCapUsd,
-            dailyCapUsd: rules.dailyCapUsd,
-            recentPaymentsSummary: intents.slice(0, 8).map(
-              (i) => `${i.actionType} ${i.nickname ?? ""} ${i.amount ?? ""} ${i.token ?? ""} [${i.status}]`
-            ),
-          },
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
