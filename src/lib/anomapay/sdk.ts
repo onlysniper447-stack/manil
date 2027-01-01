@@ -116,6 +116,17 @@ export async function generateSamplePayAddress(seedTag: string): Promise<string>
  * Builds the EIP-712 Permit2 SignatureTransfer typed data for depositing an
  * ERC-20 token on BSC (chainId 56) into the AnomaPay forwarder.
  */
+
+/**
+ * Generates a cryptographically random 256-bit unsigned Permit2 nonce
+ * using Web Crypto (crypto.getRandomValues) instead of a timestamp.
+ */
+export function generatePermit2Nonce(): bigint {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return BigInt(bytesToHex(bytes));
+}
+
 export function buildPermit2TypedData(params: {
   tokenAddress: Address;
   amountWei: bigint;

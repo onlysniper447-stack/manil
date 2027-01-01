@@ -9,6 +9,7 @@ import { anomaClient } from "@/lib/anomapay/client";
 import {
   buildDepositParameters,
   buildPermit2TypedData,
+  generatePermit2Nonce,
   PERMIT2_ADDRESS,
 } from "@/lib/anomapay/sdk";
 import { Badge, Button, Input, Modal } from "@/components/ui/primitives";
@@ -88,7 +89,7 @@ export function DepositModal({
     setBuilding(true);
     try {
       const amountWei = parseUnits(amount, selectedToken.decimals);
-      const nonce = BigInt(Date.now());
+      const nonce = generatePermit2Nonce();
       const deadline = BigInt(Math.floor(Date.now() / 1000) + 1800);
       const evmAddr: Address =
         address ?? "0x0000000000000000000000000000000000000001";
