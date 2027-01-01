@@ -17,6 +17,7 @@ import {
   getKeyringSignMessage,
 } from "@/lib/anomapay/sdk";
 import { EncryptedVault, type VaultCollectionKey } from "@/lib/memory/vault";
+import { verifyRemoteBscConfig } from "@/lib/config/chains";
 import {
   DEFAULT_SPENDING_RULES,
   type Contact,
@@ -35,6 +36,7 @@ export interface RawCipherPreview {
 export interface LiveNetworkState {
   loading: boolean;
   error: string | null;
+  configMismatches: string[];
   backendHealth: BackendHealth | null;
   indexerHealth: IndexerHealth | null;
   bscRaw: RawChainConfiguration | null;
@@ -94,6 +96,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const [network, setNetwork] = useState<LiveNetworkState>({
     loading: true,
     error: null,
+    configMismatches: [],
     backendHealth: null,
     indexerHealth: null,
     bscRaw: null,
@@ -150,11 +153,17 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const verification = verifyRemoteBscConfig(bscResult.raw);
+      const mismatchMsg = verification.ok
+        ? null
+        : `Remote BSC config mismatch: ${verification.mismatches.join("; ")}`;
+
       const bscIdx = indexerHealth.indexed_chains.find((c) => c.chain_id === 56);
 
       setNetwork({
         loading: false,
-        error: null,
+        error: mismatchMsg,
+        configMismatches: verification.mismatches,
         backendHealth,
         indexerHealth,
         bscRaw: bscResult.raw,

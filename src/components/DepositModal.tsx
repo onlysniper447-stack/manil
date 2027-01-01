@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useAccount, useSignTypedData } from "wagmi";
 import { bytesToHex, formatUnits, parseUnits, type Address, type Hex } from "viem";
-import { AlertTriangle, CheckCircle2, Shield, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Shield, Sparkles } from "lucide-react";
 import { useManil } from "@/components/Providers";
 import { anomaClient } from "@/lib/anomapay/client";
 import {
@@ -12,7 +12,8 @@ import {
   PERMIT2_ADDRESS,
 } from "@/lib/anomapay/sdk";
 import { Badge, Button, Input, Modal } from "@/components/ui/primitives";
-import type { TokenSymbol } from "@/lib/types";
+import { assertPinnedDepositTarget, bscScanAddressUrl, PINNED_BSC_CONFIG } from "@/lib/config/chains";
+import type { PinnedTokenSymbol } from "@/lib/config/chains";
 
 export function DepositModal({
   open,
@@ -25,7 +26,7 @@ export function DepositModal({
   const { signTypedDataAsync } = useSignTypedData();
   const { network, keyring, keyringMode } = useManil();
 
-  const [tokenSymbol, setTokenSymbol] = useState<TokenSymbol>("USDT");
+  const [tokenSymbol, setTokenSymbol] = useState<PinnedTokenSymbol>("USDT");
   const [amount, setAmount] = useState("1");
   const [allowance, setAllowance] = useState<string | null>(null);
   const [walletTokenBalance, setWalletTokenBalance] = useState<string | null>(null);
@@ -94,6 +95,15 @@ export function DepositModal({
 
       const dummySig = new Uint8Array(65); dummySig[64] = 27; let signature: Hex = bytesToHex(dummySig);
       let signedLive = false;
+
+      // Verify remote config matches pinned BSC addresses before any signing or payload build
+      assertPinnedDepositTarget({
+        chainId: network.bscConfig.chainId,
+        spender: network.bscConfig.forwarderAddress,
+        tokenSymbol,
+        tokenAddress: selectedToken.address,
+        tokenDecimals: selectedToken.decimals,
+      });
 
       if (isConnected && address && keyringMode === "wallet") {
         // Request real EIP-712 Permit2 signature (off-chain, no gas spent)
@@ -175,7 +185,7 @@ export function DepositModal({
               Asset (BSC Mainnet)
             </label>
             <div className="flex gap-2">
-              {(["USDT", "USDC"] as TokenSymbol[]).map((sym) => (
+              {(["USDT", "USDC"] as PinnedTokenSymbol[]).map((sym) => (
                 <button
                   key={sym}
                   type="button"
@@ -206,29 +216,66 @@ export function DepositModal({
           </div>
         </div>
 
-        {/* Live BSC metadata */}
+        {network.configMismatches.length > 0 && (
+          <div className="rounded-lg bg-[var(--danger-coral-dim)] border border-[#F87171]/35 p-3 text-xs text-[#FCA5A5] space-y-1">
+            <p className="font-medium">Remote BSC config mismatch — signing blocked</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {network.configMismatches.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Pinned BSC contract metadata with BscScan links */}
         <div className="rounded-lg bg-[#0C1C2E] border border-[var(--border-subtle)] p-3 space-y-1.5 text-xs font-mono">
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Token contract</span>
-            <span className="text-[var(--text-secondary)]">
-              {selectedToken
-                ? `${selectedToken.address.slice(0, 10)}…${selectedToken.address.slice(-6)} (${selectedToken.decimals} dec)`
-                : "Loading…"}
-            </span>
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-[var(--text-muted)]">Pinned {tokenSymbol}</span>
+            <a
+              href={bscScanAddressUrl(PINNED_BSC_CONFIG.tokens[tokenSymbol].address)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-sand)] hover:underline"
+            >
+              {PINNED_BSC_CONFIG.tokens[tokenSymbol].address.slice(0, 10)}…{PINNED_BSC_CONFIG.tokens[tokenSymbol].address.slice(-6)} ({PINNED_BSC_CONFIG.tokens[tokenSymbol].decimals} dec)
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">BSC Forwarder</span>
-            <span className="text-[var(--text-secondary)]">
-              {network.bscConfig
-                ? `${network.bscConfig.forwarderAddress.slice(0, 10)}…${network.bscConfig.forwarderAddress.slice(-6)}`
-                : "n/a"}
-            </span>
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-[var(--text-muted)]">Pinned Forwarder</span>
+            <a
+              href={bscScanAddressUrl(PINNED_BSC_CONFIG.forwarderAddress)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-sand)] hover:underline"
+            >
+              {PINNED_BSC_CONFIG.forwarderAddress.slice(0, 10)}…{PINNED_BSC_CONFIG.forwarderAddress.slice(-6)}
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-[var(--text-muted)]">Protocol Adapter</span>
+            <a
+              href={bscScanAddressUrl(PINNED_BSC_CONFIG.protocolAdapterAddress)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-sand)] hover:underline"
+            >
+              {PINNED_BSC_CONFIG.protocolAdapterAddress.slice(0, 10)}…{PINNED_BSC_CONFIG.protocolAdapterAddress.slice(-6)}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+          <div className="flex justify-between items-center gap-2">
             <span className="text-[var(--text-muted)]">Permit2</span>
-            <span className="text-[var(--text-secondary)]">
+            <a
+              href={bscScanAddressUrl(PERMIT2_ADDRESS)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-sand)] hover:underline"
+            >
               {PERMIT2_ADDRESS.slice(0, 10)}…{PERMIT2_ADDRESS.slice(-6)}
-            </span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
           {isConnected && (
             <>
