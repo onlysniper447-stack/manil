@@ -14,10 +14,26 @@ import { bytesToHex, hexToBytes, parseUnits, type Address, type Hex } from "viem
  * Deterministic message signed by the user's EVM wallet to derive their
  * non-custodial AnomaPay keyring in the browser.
  */
-export function getKeyringSignMessage(address: Address): string {
+export const KEYRING_VERSION = "manil-keyring:v2";
+export const KEYRING_SALT_V1 = "manil:bsc:v1";
+export const KEYRING_SALT_V2 = "manil:bsc:v2";
+export const OFFICIAL_ORIGIN = "https://manil-pay.netlify.app";
+
+export function getKeyringSignMessage(
+  address: Address,
+  options?: { origin?: string; chainId?: number }
+): string {
+  const origin =
+    options?.origin ??
+    (typeof window !== "undefined" ? window.location.origin : OFFICIAL_ORIGIN);
+  const chainId = options?.chainId ?? 56;
   return [
-    `Authorize Manil to derive your local AnomaPay shielded keyring for ${address}.`,
-    "Chain: BNB Smart Chain (56)",
+    "Authorize Manil to derive your local AnomaPay shielded keyring.",
+    `Version: ${KEYRING_VERSION}`,
+    `Origin: ${origin}`,
+    `Chain ID: ${chainId}`,
+    `Address: ${address}`,
+    "Only sign this on manil-pay.netlify.app.",
     "Keys stay in your browser and are never sent to any server.",
   ].join("\n");
 }
@@ -33,7 +49,7 @@ async function loadSdk() {
  */
 export async function deriveKeyringFromSignature(
   signature: Hex,
-  salt = "manil:bsc:v1"
+  salt = KEYRING_SALT_V2
 ): Promise<{
   keyring: UserKeyring;
   payAddress: string;
