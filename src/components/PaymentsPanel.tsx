@@ -190,7 +190,7 @@ export function PaymentsPanel({
                 {network.loading ? <Skeleton className="h-3.5 w-28" /> : <span className="tabular-nums">BSC USDT: ${(network.pricesUsd.USDT ?? 1).toFixed(4)}</span>}
                 {network.loading ? <Skeleton className="h-3.5 w-20" /> : <span className="tabular-nums">USDC: ${(network.pricesUsd.USDC ?? 1).toFixed(4)}</span>}
                 <Badge tone={keyringMode === "wallet" ? "shield" : "sand"}>
-                  {keyringMode === "wallet" ? "Wallet Keyring" : "Local Vault Mode"}
+                  {keyringMode === "wallet" ? "Wallet Keyring" : "Local test vault — cannot hold funds"}
                 </Badge>
               </div>
 
@@ -330,7 +330,7 @@ export function PaymentsPanel({
                   }}
                   className="text-[11px] text-[var(--accent-sand)] hover:underline cursor-pointer"
                 >
-                  Fill valid SDK test address
+                  Fill non-fundable test address
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -346,7 +346,7 @@ export function PaymentsPanel({
                 />
               </div>
               <Input
-                placeholder="184-char AnomaPay Pay Address (never sent to LLM)"
+                placeholder="184-char Pay Address (sample addresses are non-fundable)"
                 value={newPayAddr}
                 onChange={(e) => setNewPayAddr(e.target.value)}
                 className="font-mono text-xs"
@@ -596,7 +596,7 @@ export function PaymentsPanel({
                   Wallet & Vault
                 </h3>
                 <Badge tone={keyringMode === "wallet" ? "shield" : keyringMode === "local-test" ? "sand" : "neutral"}>
-                  {keyringMode === "wallet" ? "Wallet Keyring" : keyringMode === "local-test" ? "Local Vault" : "Locked"}
+                  {keyringMode === "wallet" ? "Wallet Keyring" : keyringMode === "local-test" ? "Local test vault — cannot hold funds" : "Locked"}
                 </Badge>
               </div>
               <div className="flex flex-wrap gap-2">

@@ -9,6 +9,7 @@ import type {
   UserKeyring,
 } from "@anomaorg/anoma-app-sdk";
 import { bytesToHex, hexToBytes, parseUnits, type Address, type Hex } from "viem";
+import { getOrCreateLocalTestSeed, type LocalSeedStore } from "@/lib/memory/vault";
 
 /**
  * Deterministic message signed by the user's EVM wallet to derive their
@@ -75,19 +76,22 @@ export async function deriveKeyringFromSignature(
 }
 
 /**
- * Derives a deterministic local test keyring (no wallet required) so judges
- * can immediately try encrypted memory, contacts, schedules, and policy rules.
- * Clearly labeled as Local Test Keyring — cannot hold or spend real funds.
+ * Derives a per-profile random local test keyring (no wallet required) using
+ * 32 random bytes stored once in IndexedDB.
+ * Local test vault — cannot hold funds.
  */
-export async function deriveLocalTestKeyring(): Promise<{
+export async function deriveLocalTestKeyring(options?: {
+  seedStore?: LocalSeedStore;
+}): Promise<{
   keyring: UserKeyring;
   payAddress: string;
   storageKey: Uint8Array<ArrayBuffer>;
   discoveryPublicKeyHex: string;
   discoveryPrivateKeyHex: string;
 }> {
-  const fakeSig = (`0x${"4d616e696c".repeat(13)}`) as Hex;
-  return deriveKeyringFromSignature(fakeSig, "manil:local-vault:v1");
+  const seed = await getOrCreateLocalTestSeed(options?.seedStore);
+  const seedHex = bytesToHex(seed) as Hex;
+  return deriveKeyringFromSignature(seedHex, "manil:local-vault:v2");
 }
 
 export async function validatePayAddress(candidate: string): Promise<boolean> {
