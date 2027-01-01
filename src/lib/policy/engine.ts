@@ -8,6 +8,12 @@ import type {
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+export function intentUsd(log: Pick<PaymentIntentLog, "amount" | "amountUsd">): number {
+  if (log.amountUsd !== undefined) return log.amountUsd;
+  // Legacy records stored only the token amount.
+  return Number.parseFloat(log.amount ?? "0") || 0;
+}
+
 /**
  * Deterministic local policy engine.
  * Runs entirely in the browser against decrypted local memory.
@@ -32,9 +38,9 @@ export function evaluatePaymentPolicy(params: {
         i.actionType === "propose_payment" &&
         (i.status === "completed" || i.status === "proving") &&
         i.createdAt >= cutoff &&
-        i.amount
+        (i.amountUsd !== undefined || Boolean(i.amount))
     )
-    .reduce((sum, i) => sum + (Number.parseFloat(i.amount ?? "0") || 0), 0);
+    .reduce((sum, i) => sum + intentUsd(i), 0);
 
   const remainingDailyUsd = Math.max(0, rules.dailyCapUsd - dailySpentUsd);
 

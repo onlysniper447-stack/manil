@@ -117,6 +117,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const [pendingSignMessage, setPendingSignMessage] = useState<string>("");
 
   const vaultRef = useRef<EncryptedVault | null>(null);
+  const [vaultError, setVaultError] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [schedules, setSchedules] = useState<RecurringSchedule[]>([]);
   const [rules, setRules] = useState<SpendingRules>(DEFAULT_SPENDING_RULES);
@@ -189,8 +190,15 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateVault = useCallback(
     async (namespace: string, storageKey: Uint8Array<ArrayBuffer>) => {
-      const vault = new EncryptedVault(namespace, storageKey);
+      const vault: EncryptedVault = new EncryptedVault(namespace, storageKey, () => {
+        if (vaultRef.current !== vault) return;
+        const collections = vault.getUnreadableCollections().join(", ");
+        setVaultError(
+          `Could not decrypt some vault data (${collections}). The existing encrypted data has been preserved, and changes to the affected collections are blocked. Unlock the vault again with the correct key.`
+        );
+      });
       vaultRef.current = vault;
+      setVaultError(null);
       const snap = await vault.loadSnapshot();
       setContacts(snap.contacts);
       setSchedules(snap.schedules);
@@ -253,6 +261,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
 
   const lockVault = useCallback(() => {
     vaultRef.current = null;
+    setVaultError(null);
     setKeyring(null);
     setPayAddress(null);
     setDiscoveryPublicKeyHex(null);
@@ -286,6 +295,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         createdAt: Date.now(),
       };
       const next = [...contacts.filter((x) => x.nickname.toLowerCase() !== c.nickname.toLowerCase()), item];
+      vaultRef.current?.assertWritable("contacts");
       setContacts(next);
       if (vaultRef.current) {
         await vaultRef.current.saveContacts(next);
@@ -299,6 +309,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const removeContact = useCallback(
     async (id: string) => {
       const next = contacts.filter((c) => c.id !== id);
+      vaultRef.current?.assertWritable("contacts");
       setContacts(next);
       if (vaultRef.current) {
         await vaultRef.current.saveContacts(next);
@@ -316,6 +327,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         createdAt: Date.now(),
       };
       const next = [item, ...schedules];
+      vaultRef.current?.assertWritable("schedules");
       setSchedules(next);
       if (vaultRef.current) {
         await vaultRef.current.saveSchedules(next);
@@ -331,6 +343,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
       const next = schedules.map((s) =>
         s.id === id ? { ...s, status: s.status === "active" ? ("paused" as const) : ("active" as const) } : s
       );
+      vaultRef.current?.assertWritable("schedules");
       setSchedules(next);
       if (vaultRef.current) {
         await vaultRef.current.saveSchedules(next);
@@ -343,6 +356,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const removeSchedule = useCallback(
     async (id: string) => {
       const next = schedules.filter((s) => s.id !== id);
+      vaultRef.current?.assertWritable("schedules");
       setSchedules(next);
       if (vaultRef.current) {
         await vaultRef.current.saveSchedules(next);
@@ -359,6 +373,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         ...patch,
         updatedAt: Date.now(),
       };
+      vaultRef.current?.assertWritable("rules");
       setRules(next);
       if (vaultRef.current) {
         await vaultRef.current.saveRules(next);
@@ -376,6 +391,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         createdAt: Date.now(),
       };
       const next = [item, ...intents].slice(0, 100);
+      vaultRef.current?.assertWritable("intents");
       setIntents(next);
       if (vaultRef.current) {
         await vaultRef.current.saveIntents(next);
@@ -393,6 +409,7 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
           ? { ...c, lastPaidAt: Date.now() }
           : c
       );
+      vaultRef.current?.assertWritable("contacts");
       setContacts(next);
       if (vaultRef.current) {
         await vaultRef.current.saveContacts(next);
@@ -435,6 +452,14 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
         setPendingChatPrompt,
       }}
     >
+      {vaultError && (
+        <div
+          role="alert"
+          className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl rounded-lg border border-[#F87171]/40 bg-[#21151D] px-4 py-3 text-sm text-[#FCA5A5] shadow-lg"
+        >
+          {vaultError}
+        </div>
+      )}
       {children}
       <KeyringSignModal
         open={signModalOpen}
