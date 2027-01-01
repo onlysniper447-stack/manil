@@ -184,6 +184,52 @@ export function mapRawChainToSupportedConfig(
   };
 }
 
+
+/**
+ * Validates that any Permit2 ECDSA signature present in Parameters is not
+ * empty, all-zero, or a dry-run dummy signature (zero r or s).
+ */
+export function isDummyOrZeroSignature(sig: unknown): boolean {
+  if (typeof sig !== "string") return true;
+  const clean = sig.trim().toLowerCase();
+  const hex = clean.startsWith("0x") ? clean.slice(2) : clean;
+  if (!/^[0-9a-f]{130}$/.test(hex)) return true;
+  const r = hex.slice(0, 64);
+  const s = hex.slice(64, 128);
+  const zero32 = "0".repeat(64);
+  return r === zero32 || s === zero32;
+}
+
+function collectPermit2Signatures(node: unknown, out: unknown[] = []): unknown[] {
+  if (!node || typeof node !== "object") return out;
+  if (Array.isArray(node)) {
+    for (const item of node) collectPermit2Signatures(item, out);
+    return out;
+  }
+  const rec = node as Record<string, unknown>;
+  if ("permit2Data" in rec && rec.permit2Data && typeof rec.permit2Data === "object") {
+    const p2 = rec.permit2Data as Record<string, unknown>;
+    out.push(p2.signature);
+  }
+  for (const [k, v] of Object.entries(rec)) {
+    if (k !== "permit2Data" && v && typeof v === "object") {
+      collectPermit2Signatures(v, out);
+    }
+  }
+  return out;
+}
+
+export function assertValidSubmissionParameters(params: Parameters): void {
+  const sigs = collectPermit2Signatures(params);
+  for (const sig of sigs) {
+    if (isDummyOrZeroSignature(sig)) {
+      throw new Error(
+        "Refusing to submit transaction: zero or dummy Permit2 signature detected."
+      );
+    }
+  }
+}
+
 export class AnomaPayV2Client {
   constructor(
     public readonly backendUrl = ANOMAPAY_BACKEND_URL,
@@ -301,6 +347,7 @@ export class AnomaPayV2Client {
     network: string,
     params: Parameters
   ): Promise<{ requestId: string }> {
+    assertValidSubmissionParameters(params);
     const res = await fetch(`${this.backendUrl}/transactions/${network}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
