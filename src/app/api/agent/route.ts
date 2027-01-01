@@ -4,6 +4,7 @@ import { openai } from "@ai-sdk/openai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { parseMessageLocally } from "@/lib/agent/local-parser";
+import { reconcileAgentProposal } from "@/lib/agent/reconcile";
 import type { AgentProposal, ScheduleCadence, TokenSymbol } from "@/lib/types";
 
 const RequestSchema = z.object({
@@ -52,9 +53,15 @@ export async function POST(req: Request) {
     const resolved = resolveModel();
     if (!resolved) {
       const local = parseMessageLocally(scrubbedMessage, ctx);
-      return NextResponse.json({
-        reply: local.reply,
+      const reconciled = reconcileAgentProposal({
+        message: scrubbedMessage,
         proposal: local.proposal,
+        reply: local.reply,
+        context: ctx,
+      });
+      return NextResponse.json({
+        reply: reconciled.reply,
+        proposal: reconciled.proposal,
         engine: "local-parser",
         model: "deterministic-local",
       });
@@ -72,6 +79,8 @@ export async function POST(req: Request) {
         `Known payee nicknames: ${ctx.knownNicknames.length ? ctx.knownNicknames.join(", ") : "(none yet)"}.`,
         ...(ctx.perPaymentCapUsd !== undefined && ctx.dailyCapUsd !== undefined ? [`Current user spending caps: ${ctx.perPaymentCapUsd} per payment, ${ctx.dailyCapUsd} daily.`] : []),
         "Always call exactly one tool that best matches the user's intent, and provide a brief, plain-English confirmation message.",
+        "If the user wants to set or change a spending cap or limit, call set_limit. Never call add_contact for a cap request.",
+        "A contact nickname is a person's name. Never use a field name such as dailyCapUsd or perPaymentCapUsd as a nickname.",
       ].join("\n"),
       prompt: scrubbedMessage,
       tools: {
@@ -174,15 +183,22 @@ export async function POST(req: Request) {
       answerText: result.text,
     };
 
-    const reply =
+    const rawReply =
       result.text?.trim() ||
       (proposal.type === "propose_payment"
         ? `Prepared a shielded payment proposal: ${proposal.amount} ${proposal.token} to ${proposal.nickname}.`
         : `Prepared action: ${proposal.summary}.`);
 
-    return NextResponse.json({
-      reply,
+    const reconciled = reconcileAgentProposal({
+      message: scrubbedMessage,
       proposal,
+      reply: rawReply,
+      context: ctx,
+    });
+
+    return NextResponse.json({
+      reply: reconciled.reply,
+      proposal: reconciled.proposal,
       engine: "llm",
       model: resolved.label,
     });

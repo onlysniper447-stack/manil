@@ -131,4 +131,27 @@ describe("Encrypted vault overwrite protection", () => {
     await Promise.all([vault.saveContacts([]), vault.saveContacts([contact])]);
     expect((await vault.loadSnapshot()).contacts).toEqual([contact]);
   });
+
+  it("resets only unreadable collections and leaves readable ciphertext alone", async () => {
+    const owner = new EncryptedVault("test", key);
+    await owner.saveContacts([contact]);
+    await owner.saveSchedules([]);
+    const contactsBefore = structuredClone(memory.records.get("test:contacts"));
+
+    memory.records.set("test:schedules", { id: "test:schedules", ciphertext: "00", updatedAt: 1 });
+    const locked = new EncryptedVault("test", key);
+    await locked.loadSnapshot();
+    expect(locked.isUnreadable("schedules")).toBe(true);
+
+    const removed = await locked.resetUnreadableCollections();
+    expect(removed).toEqual(["schedules"]);
+    expect(memory.records.has("test:schedules")).toBe(false);
+    expect(memory.records.get("test:contacts")).toEqual(contactsBefore);
+    expect(locked.getUnreadableCollections()).toEqual([]);
+
+    await locked.saveSchedules([]);
+    const restored = new EncryptedVault("test", key);
+    expect((await restored.loadSnapshot()).schedules).toEqual([]);
+    expect(restored.getUnreadableCollections()).toEqual([]);
+  });
 });

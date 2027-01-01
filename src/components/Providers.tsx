@@ -15,8 +15,15 @@ import {
   deriveKeyringFromSignature,
   deriveLocalTestKeyring,
   getKeyringSignMessage,
+  KEYRING_SALT_V1,
 } from "@/lib/anomapay/sdk";
-import { EncryptedVault, type VaultCollectionKey } from "@/lib/memory/vault";
+import { decryptVaultJson } from "@/lib/anomapay/sdk";
+import {
+  EncryptedVault,
+  namespaceHasRecords,
+  readNamespaceCiphertext,
+  type VaultCollectionKey,
+} from "@/lib/memory/vault";
 import { verifyRemoteBscConfig } from "@/lib/config/chains";
 import { KeyringSignModal } from "@/components/KeyringSignModal";
 import {
@@ -117,7 +124,12 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const [pendingSignMessage, setPendingSignMessage] = useState<string>("");
 
   const vaultRef = useRef<EncryptedVault | null>(null);
+  const vaultMetaRef = useRef<{ namespace: string; storageKey: Uint8Array<ArrayBuffer> } | null>(null);
   const [vaultError, setVaultError] = useState<string | null>(null);
+  const [vaultCollections, setVaultCollections] = useState<string[]>([]);
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [legacyWalletAvailable, setLegacyWalletAvailable] = useState(false);
+  const [vaultActionError, setVaultActionError] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [schedules, setSchedules] = useState<RecurringSchedule[]>([]);
   const [rules, setRules] = useState<SpendingRules>(DEFAULT_SPENDING_RULES);
@@ -192,13 +204,17 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
     async (namespace: string, storageKey: Uint8Array<ArrayBuffer>) => {
       const vault: EncryptedVault = new EncryptedVault(namespace, storageKey, () => {
         if (vaultRef.current !== vault) return;
-        const collections = vault.getUnreadableCollections().join(", ");
-        setVaultError(
-          `Could not decrypt some vault data (${collections}). The existing encrypted data has been preserved, and changes to the affected collections are blocked. Unlock the vault again with the correct key.`
-        );
+        const collections = vault.getUnreadableCollections();
+        setVaultCollections(collections);
+        setVaultError("Some saved data can't be unlocked. It was kept, and changes to it are blocked.");
       });
       vaultRef.current = vault;
+      vaultMetaRef.current = { namespace, storageKey };
       setVaultError(null);
+      setVaultCollections([]);
+      setResetConfirm(false);
+      setVaultActionError(null);
+      setLegacyWalletAvailable(false);
       const snap = await vault.loadSnapshot();
       setContacts(snap.contacts);
       setSchedules(snap.schedules);
@@ -206,6 +222,10 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
       setIntents(snap.intents);
       const raw = await vault.inspectRawCiphertexts();
       setRawCiphertexts(raw);
+      if (vault.getUnreadableCollections().length > 0 && namespace.endsWith(":v2")) {
+        const legacyNs = namespace.slice(0, -3);
+        setLegacyWalletAvailable(await namespaceHasRecords(legacyNs));
+      }
     },
     []
   );
@@ -261,7 +281,11 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
 
   const lockVault = useCallback(() => {
     vaultRef.current = null;
+    vaultMetaRef.current = null;
     setVaultError(null);
+    setVaultCollections([]);
+    setResetConfirm(false);
+    setLegacyWalletAvailable(false);
     setKeyring(null);
     setPayAddress(null);
     setDiscoveryPublicKeyHex(null);
@@ -281,6 +305,59 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+
+  const resetUnreadableVaultData = useCallback(async () => {
+    const vault = vaultRef.current;
+    const meta = vaultMetaRef.current;
+    if (!vault || !meta) return;
+    await vault.resetUnreadableCollections();
+    setResetConfirm(false);
+    await hydrateVault(meta.namespace, meta.storageKey);
+  }, [hydrateVault]);
+
+  const unlockWithPreviousWalletSignature = useCallback(async () => {
+    const vault = vaultRef.current;
+    const meta = vaultMetaRef.current;
+    if (!vault || !meta || !address) return;
+    setVaultActionError(null);
+    try {
+      const legacyMessage = [
+        `Authorize Manil to derive your local AnomaPay shielded keyring for ${address}.`,
+        "Chain: BNB Smart Chain (56)",
+        "Keys stay in your browser and are never sent to any server.",
+      ].join("\n");
+      const sig = await signMessageAsync({ message: legacyMessage });
+      const legacy = await deriveKeyringFromSignature(sig, KEYRING_SALT_V1);
+      const collections: VaultCollectionKey[] = ["contacts", "schedules", "rules", "intents"];
+      let restored = 0;
+      const legacyNs = address.toLowerCase();
+      for (const collection of collections) {
+        const currentCipher = vault.isUnreadable(collection)
+          ? await vault.readRawCiphertext(collection)
+          : undefined;
+        const legacyCipher = await readNamespaceCiphertext(legacyNs, collection);
+        const candidates = [currentCipher, legacyCipher].filter((c): c is string => Boolean(c));
+        for (const cipher of candidates) {
+          try {
+            const value = await decryptVaultJson<unknown>(legacy.storageKey, cipher);
+            await vault.restoreCollection(collection, value);
+            restored++;
+            break;
+          } catch {
+            // Try the next candidate ciphertext.
+          }
+        }
+      }
+      if (restored === 0) {
+        setVaultActionError("The previous signature did not unlock this data.");
+        return;
+      }
+      await hydrateVault(meta.namespace, meta.storageKey);
+    } catch (err) {
+      setVaultActionError(err instanceof Error ? err.message : "Previous wallet signature was rejected.");
+    }
+  }, [address, hydrateVault, signMessageAsync]);
 
   const refreshCiphertexts = useCallback(async () => {
     if (!vaultRef.current) return;
@@ -455,9 +532,52 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
       {vaultError && (
         <div
           role="alert"
-          className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl rounded-lg border border-[#F87171]/40 bg-[#21151D] px-4 py-3 text-sm text-[#FCA5A5] shadow-lg"
+          className="border-b border-[#F87171]/35 bg-[#21151D] px-4 py-3 text-sm text-[#FCA5A5]"
         >
-          {vaultError}
+          <div className="mx-auto flex max-w-3xl flex-col gap-2">
+            <p>{vaultError}{vaultCollections.length ? " (" + vaultCollections.join(", ") + ")" : ""}</p>
+            {!resetConfirm ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResetConfirm(true)}
+                  className="rounded-lg border border-[#F87171]/40 px-3 py-1.5 text-xs font-medium text-[#FCA5A5]"
+                >
+                  Reset local data
+                </button>
+                {keyringMode === "wallet" && (
+                  <button
+                    type="button"
+                    onClick={() => void unlockWithPreviousWalletSignature()}
+                    className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    Unlock with previous wallet signature
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <p>Old encrypted entries that can&apos;t be unlocked will be deleted from this device. Other saved data stays.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void resetUnreadableVaultData()}
+                    className="rounded-lg bg-[#F87171] px-3 py-1.5 text-xs font-medium text-[#1a0b0b]"
+                  >
+                    Delete old entries
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetConfirm(false)}
+                    className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {vaultActionError && <p>{vaultActionError}</p>}
+          </div>
         </div>
       )}
       {children}
