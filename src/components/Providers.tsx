@@ -18,6 +18,7 @@ import {
 } from "@/lib/anomapay/sdk";
 import { EncryptedVault, type VaultCollectionKey } from "@/lib/memory/vault";
 import { verifyRemoteBscConfig } from "@/lib/config/chains";
+import { KeyringSignModal } from "@/components/KeyringSignModal";
 import {
   DEFAULT_SPENDING_RULES,
   type Contact,
@@ -112,6 +113,8 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
   const [discoveryPrivateKeyHex, setDiscoveryPrivateKeyHex] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [signModalOpen, setSignModalOpen] = useState(false);
+  const [pendingSignMessage, setPendingSignMessage] = useState<string>("");
 
   const vaultRef = useRef<EncryptedVault | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -204,23 +207,31 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
       setUnlockError("Connect a BSC wallet first.");
       return;
     }
+    setUnlockError(null);
+    setPendingSignMessage(getKeyringSignMessage(address, { chainId: 56 }));
+    setSignModalOpen(true);
+  }, [address]);
+
+  const confirmWalletSign = useCallback(async () => {
+    if (!address || !pendingSignMessage) return;
     setUnlocking(true);
     setUnlockError(null);
     try {
-      const sig = await signMessageAsync({ message: getKeyringSignMessage(address) });
+      const sig = await signMessageAsync({ message: pendingSignMessage });
       const derived = await deriveKeyringFromSignature(sig);
       setKeyring(derived.keyring);
       setPayAddress(derived.payAddress);
       setDiscoveryPublicKeyHex(derived.discoveryPublicKeyHex);
       setDiscoveryPrivateKeyHex(derived.discoveryPrivateKeyHex);
       setKeyringMode("wallet");
-      await hydrateVault(address.toLowerCase(), derived.storageKey);
+      setSignModalOpen(false);
+      await hydrateVault(`${address.toLowerCase()}:v2`, derived.storageKey);
     } catch (err) {
       setUnlockError(err instanceof Error ? err.message : "Wallet signature rejected");
     } finally {
       setUnlocking(false);
     }
-  }, [address, signMessageAsync, hydrateVault]);
+  }, [address, pendingSignMessage, signMessageAsync, hydrateVault]);
 
   const unlockLocalTestVault = useCallback(async () => {
     setUnlocking(true);
@@ -425,6 +436,16 @@ function ManilStateProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+      <KeyringSignModal
+        open={signModalOpen}
+        message={pendingSignMessage}
+        signing={unlocking}
+        error={unlockError}
+        onConfirm={confirmWalletSign}
+        onClose={() => {
+          if (!unlocking) setSignModalOpen(false);
+        }}
+      />
     </ManilContext.Provider>
   );
 }
