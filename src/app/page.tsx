@@ -426,7 +426,14 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 font-mono text-xs text-[var(--text-muted)]">
-            <span>[ADD_GITHUB_URL]</span>
+            <a
+              href="https://github.com/onlysniper447-stack/manil"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-[var(--text-primary)] hover:underline"
+            >
+              GitHub
+            </a>
             <span>[ADD_VIDEO_URL]</span>
             <Link
               href="/app"

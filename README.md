@@ -4,7 +4,8 @@ Shielded payment memory on BNB Chain, built for the BNB Chain Privacy Hackathon 
 
 Manil remembers who you pay, recurring schedules, and spending caps in encrypted browser storage, then routes payouts as shielded AnomaPay transfers on BSC so recipients and amounts stay off BscScan.
 
-- **Live app:** (updating after deploy)
+- **Live app:** https://manil-pay.netlify.app
+- **Repo:** https://github.com/onlysniper447-stack/manil
 - **Workspace:** `/app`
 
 ## Stack

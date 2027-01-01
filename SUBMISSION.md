@@ -11,8 +11,8 @@
 
 | # | Requirement | Status | Link / Notes |
 |---|---|---|---|
-| 1 | **Project Codebase (public GitHub repo)** | [ ] Pending user push approval | Local repo ready at `/workspace/anoma-hackathon/manil`. Includes `README.md`, `V2_SCHEMA.md`, `DEPLOY.md`, pinned `@anomaorg/anoma-app-sdk@2.0.1`, and honest privacy model. |
-| 2 | **Live App Website (Vercel URL)** | [ ] Pending user deploy approval | Deployment guide ready in `DEPLOY.md`. All AnomaPay calls are client-side to avoid US Vercel 451 geo-blocks. |
+| 1 | **Project Codebase (public GitHub repo)** | [x] Published | https://github.com/onlysniper447-stack/manil |
+| 2 | **Live App Website (Netlify URL)** | [x] Live | https://manil-pay.netlify.app (client-side AnomaPay calls) |
 | 3 | **X Post introducing Manil** | [~] Draft ready for review | Drafted in `assets/x-post.md` (2 options, Yusuf's voice). Needs final URLs & user approval before posting. |
 | 4 | **Video Pitch (2-3 min)** | [~] Script ready for recording | Full timestamped script in `assets/video-script.md`. Needs screen recording after live BSC demo tx. |
 
@@ -25,7 +25,7 @@
 - [ ] **Live end-to-end BSC shielded transfer proof:** Code-complete and wire-verified; requires funding a BSC mainnet wallet with a small amount of real USDT/USDC (AnomaPay has no testnet) to execute one real Permit2 Mint + shielded Transfer for the demo video.
 - [x] **Real user value:** Targets freelancers & small teams making repeat crypto payments; solves both UX friction and public payroll exposure on BscScan.
 - [x] **Ease of use:** Plain-English chat proposals, structured confirmation cards, deterministic policy engine, instant Local Vault mode for judges without a funded wallet.
-- [x] **Quality & technical depth:** Custom obsidian fintech design system, AES-GCM encrypted IndexedDB with live ciphertext proof, strict Pay Address scrubbing before LLM calls, zero build/typecheck warnings.
+- [x] **Quality & technical depth:** Midnight navy + sky blue + teal design system, AES-GCM encrypted IndexedDB with live ciphertext proof, strict Pay Address scrubbing before LLM calls, zero build/typecheck warnings.
 
 ### Pre-Submission Final Checks (Before Jan 15, 2027 23:59 UTC)
 - [x] Re-checked HackQuest page on Jan 1, 2027: `2027-01-15T23:59` UTC deadline, $10,000 AnomaPay track *"Onchain Privacy Made Easy"*, and 4 required links all unchanged.
