@@ -31,7 +31,18 @@ No LLM API key is required to test locally; without `OPENAI_API_KEY` or `ANTHROP
 
 ## Honest privacy model
 
-- **Hidden on a shielded transfer:** recipient, amount, and sender identity (settled via the AnomaPay Protocol Adapter). Pay Addresses, schedules, rules, and keys stay encrypted locally in IndexedDB and are never sent to the LLM.
-- **Still visible:** deposits (Permit2 Mint) and withdrawals (Burn) are public on BSC; Anoma's proving service temporarily sees unencrypted witness data while generating ZK proofs (cannot spend funds); the Galileo indexer holds your discovery key to scan incoming notes.
+### Exactly what leaves the browser
+
+- **`POST /api/agent` (LLM proxy or local parser):**
+  - Your scrubbed message text: known contact Pay Addresses are replaced client-side with `[CONTACT]`, and any other 120+ character token is replaced with `[LOCAL_PAY_ADDRESS]`.
+  - Saved payee **nicknames only** (`knownNicknames`).
+  - Your spending caps (`perPaymentCapUsd`, `dailyCapUsd`) **only when your message mentions a cap or limit**.
+  - **Never sent:** payment history (`recentPaymentsSummary` is not sent), past payment amounts or statuses, Pay Addresses, schedules, or keys.
+- **AnomaPay v2 backend (`pay.v2.prod.heliax.app`, client-side):** read-only BSC config, token prices, wallet balances, Permit2 allowance, and dry-run duration/fee estimates. When live ZK proving runs, Anoma's proving service temporarily sees unencrypted witness data to generate proofs (it cannot spend funds).
+- **Galileo v2 indexer (`galileo.v2.prod.heliax.app`, client-side):** your discovery key (`x-discovery-key` header) when syncing incoming shielded notes.
+- **BNB Smart Chain (chain 56):** deposits (Permit2 Mint) and withdrawals (Burn) are public on BscScan. Shielded transfers inside AnomaPay hide sender, recipient, and amount.
+
+### Other boundaries
+
 - **Mainnet only:** AnomaPay runs on BSC mainnet (chain 56) with no testnet. Live transfers require a small amount of real BSC USDT or USDC (18 decimals).
 - **Region note:** All AnomaPay API calls run client-side from the user's browser (the Heliax v2 backend returns HTTP 451 to US IPs).

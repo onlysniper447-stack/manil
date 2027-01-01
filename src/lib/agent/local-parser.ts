@@ -2,9 +2,8 @@ import type { AgentProposal, ScheduleCadence, TokenSymbol } from "@/lib/types";
 
 interface ParserContext {
   knownNicknames: string[];
-  perPaymentCapUsd: number;
-  dailyCapUsd: number;
-  recentPaymentsSummary: string[];
+  perPaymentCapUsd?: number;
+  dailyCapUsd?: number;
 }
 
 const VALID_TOKENS: TokenSymbol[] = ["USDT", "USDC", "WBNB", "ETH"];
@@ -178,13 +177,15 @@ export function parseMessageLocally(
       ? "Known payees in your vault: " + ctx.knownNicknames.join(", ") + "."
       : "No payees saved yet. Add one in Vault & Rules, or say 'Save Kemi'.";
 
+  const limitsLine =
+    ctx.perPaymentCapUsd !== undefined && ctx.dailyCapUsd !== undefined
+      ? "\n\nCurrent limits: $" + ctx.perPaymentCapUsd + "/payment, $" + ctx.dailyCapUsd + "/day. "
+      : "\n\n";
+
   return {
     reply:
-      'I can draft a payment, save a schedule, or change a spending cap. Try:\n• "Send Kemi 2 USDT"\n• "Pay Tunde 15 USDT every week"\n• "Cap each payment at 5 USDT, and 20 USDT a day"\n• "Who have I paid?"\n\nCurrent limits: $' +
-      ctx.perPaymentCapUsd +
-      "/payment, $" +
-      ctx.dailyCapUsd +
-      "/day. " +
+      'I can draft a payment, save a schedule, or change a spending cap. Try:\n• "Send Kemi 2 USDT"\n• "Pay Tunde 15 USDT every week"\n• "Cap each payment at 5 USDT, and 20 USDT a day"\n• "Who have I paid?"' +
+      limitsLine +
       contactsInfo,
     proposal: {
       id: makeId(),
