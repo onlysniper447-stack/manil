@@ -42,11 +42,44 @@ function recordKey(namespace: string, collection: VaultCollectionKey): string {
   return `${namespace}:${collection}`;
 }
 
+export class VaultUnreadableError extends Error {
+  constructor(public readonly collection: VaultCollectionKey) {
+    super(
+      `Could not decrypt the vault's ${collection}. The existing encrypted data has been preserved, and changes to this collection are blocked. Unlock the vault again with the correct key.`
+    );
+    this.name = "VaultUnreadableError";
+  }
+}
+
 export class EncryptedVault {
+  private readonly unreadable = new Set<VaultCollectionKey>();
+
   constructor(
     private readonly namespace: string,
-    private readonly storageKey: Uint8Array<ArrayBuffer>
+    private readonly storageKey: Uint8Array<ArrayBuffer>,
+    private readonly onUnreadable?: (error: VaultUnreadableError) => void
   ) {}
+
+  getUnreadableCollections(): VaultCollectionKey[] {
+    return Array.from(this.unreadable);
+  }
+
+  isUnreadable(collection: VaultCollectionKey): boolean {
+    return this.unreadable.has(collection);
+  }
+
+  private markUnreadable(collection: VaultCollectionKey): VaultUnreadableError {
+    this.unreadable.add(collection);
+    const error = new VaultUnreadableError(collection);
+    this.onUnreadable?.(error);
+    return error;
+  }
+
+  assertWritable(collection: VaultCollectionKey): void {
+    if (this.unreadable.has(collection)) {
+      throw this.markUnreadable(collection);
+    }
+  }
 
   private async readCollection<T>(
     collection: VaultCollectionKey,
@@ -57,26 +90,68 @@ export class EncryptedVault {
       STORE_NAME,
       recordKey(this.namespace, collection)
     )) as StoredCipherRecord | undefined;
-    if (!rec?.ciphertext) return fallback;
+    if (rec === undefined) return fallback;
+    if (this.unreadable.has(collection)) return fallback;
     try {
       return await decryptVaultJson<T>(this.storageKey, rec.ciphertext);
     } catch {
+      // Keep the original ciphertext; this collection must not be overwritten.
+      this.markUnreadable(collection);
       return fallback;
     }
   }
 
-  private async writeCollection<T>(
+  private writeQueue: Promise<void> = Promise.resolve();
+
+  private writeCollection<T>(collection: VaultCollectionKey, value: T): Promise<void> {
+    const write = this.writeQueue.then(() => this.writeCollectionNow(collection, value));
+    this.writeQueue = write.catch(() => {});
+    return write;
+  }
+
+  private async writeCollectionNow<T>(
     collection: VaultCollectionKey,
     value: T
   ): Promise<void> {
+    this.assertWritable(collection);
     const db = await getDb();
+    const id = recordKey(this.namespace, collection);
+    const existing = (await db.get(STORE_NAME, id)) as StoredCipherRecord | undefined;
+
+    // Check stored data even if this collection has not been read by this instance.
+    if (existing !== undefined) {
+      try {
+        await decryptVaultJson<unknown>(this.storageKey, existing.ciphertext);
+      } catch {
+        throw this.markUnreadable(collection);
+      }
+    }
+
     const ciphertext = await encryptVaultJson(this.storageKey, value);
+    this.assertWritable(collection);
     const record: StoredCipherRecord = {
-      id: recordKey(this.namespace, collection),
+      id,
       ciphertext,
       updatedAt: Date.now(),
     };
-    await db.put(STORE_NAME, record);
+
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const current = (await tx.store.get(id)) as StoredCipherRecord | undefined;
+    if (
+      this.unreadable.has(collection) ||
+      (current === undefined) !== (existing === undefined) ||
+      current?.ciphertext !== existing?.ciphertext
+    ) {
+      const done = tx.done.catch(() => {});
+      tx.abort();
+      await done;
+      this.assertWritable(collection);
+      throw new Error(
+        `The vault's ${collection} changed while saving. Unlock the vault again and retry.`
+      );
+    }
+    await tx.store.put(record);
+    await tx.done;
   }
 
   async loadSnapshot(): Promise<VaultSnapshot> {
@@ -140,6 +215,11 @@ export class EncryptedVault {
   async clearAll(): Promise<void> {
     const db = await getDb();
     const keys: VaultCollectionKey[] = ["contacts", "schedules", "rules", "intents"];
+    for (const c of keys) {
+      this.assertWritable(c);
+      await this.readCollection<unknown>(c, undefined);
+      this.assertWritable(c);
+    }
     await Promise.all(
       keys.map((c) => db.delete(STORE_NAME, recordKey(this.namespace, c)))
     );

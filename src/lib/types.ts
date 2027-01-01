@@ -46,6 +46,7 @@ export interface PaymentIntentLog {
   actionType: ProposalActionType;
   nickname?: string;
   amount?: string;
+  amountUsd?: number;
   token?: TokenSymbol;
   status: IntentStatus;
   policyReason?: string;

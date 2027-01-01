@@ -272,11 +272,23 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
       }
 
       // Honest Phase A boundary: no funded shielded BSC resources in pool yet.
+      const parsedAmount = Number.parseFloat(p.amount ?? "0");
+      const token = p.token ?? "USDT";
+      const usdPrice =
+        token === "USDT" || token === "USDC"
+          ? 1
+          : (network.pricesUsd[token] ?? 1);
+      const convertedAmount = Number.isNaN(parsedAmount)
+        ? Number.NaN
+        : parsedAmount * usdPrice;
+      const amountUsd = Number.isFinite(convertedAmount) ? convertedAmount : undefined;
+
       await logIntent({
         prompt: p.summary,
         actionType: "propose_payment",
         nickname: p.nickname,
         amount: p.amount,
+        amountUsd,
         token: p.token,
         status: "approved_needs_funds",
       });
