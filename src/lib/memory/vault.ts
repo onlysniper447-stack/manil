@@ -145,3 +145,53 @@ export class EncryptedVault {
     );
   }
 }
+
+export interface LocalSeedStore {
+  get(key: string): Promise<Uint8Array | undefined>;
+  set(key: string, value: Uint8Array): Promise<void>;
+}
+
+const SEED_DB_NAME = "manil-local-seed-v1";
+const SEED_STORE_NAME = "seeds";
+const DEFAULT_SEED_KEY = "local-test-seed";
+
+async function getIdbSeedStore(): Promise<LocalSeedStore> {
+  const db = await openDB(SEED_DB_NAME, 1, {
+    upgrade(database) {
+      if (!database.objectStoreNames.contains(SEED_STORE_NAME)) {
+        database.createObjectStore(SEED_STORE_NAME);
+      }
+    },
+  });
+  return {
+    async get(key: string) {
+      const val = await db.get(SEED_STORE_NAME, key);
+      if (val instanceof Uint8Array) return val;
+      if (ArrayBuffer.isView(val)) return new Uint8Array(val.buffer, val.byteOffset, val.byteLength);
+      return undefined;
+    },
+    async set(key: string, value: Uint8Array) {
+      await db.put(SEED_STORE_NAME, value, key);
+    },
+  };
+}
+
+/**
+ * Loads or generates a per-profile 32-byte random seed for the local test vault,
+ * stored once in IndexedDB. Never uses a hardcoded or shared seed.
+ */
+export async function getOrCreateLocalTestSeed(
+  store?: LocalSeedStore
+): Promise<Uint8Array<ArrayBuffer>> {
+  const backing = store ?? (await getIdbSeedStore());
+  const existing = await backing.get(DEFAULT_SEED_KEY);
+  if (existing && existing.byteLength === 32) {
+    const copy = new Uint8Array(new ArrayBuffer(32));
+    copy.set(existing);
+    return copy;
+  }
+  const fresh = new Uint8Array(new ArrayBuffer(32));
+  crypto.getRandomValues(fresh);
+  await backing.set(DEFAULT_SEED_KEY, fresh);
+  return fresh;
+}
