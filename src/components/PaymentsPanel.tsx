@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
+import { bsc } from "wagmi/chains";
 import {
   Activity,
   ArrowDownToLine,
@@ -19,7 +22,12 @@ import {
   ShieldCheck,
   Sliders,
   Trash2,
+  HelpCircle,
+  KeyRound,
+  LogOut,
+  Settings,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useManil } from "@/components/Providers";
 import { generateSamplePayAddress, validatePayAddress } from "@/lib/anomapay/sdk";
@@ -35,12 +43,29 @@ import {
 
 type TabId = "overview" | "vault" | "privacy" | "network";
 
-export function PaymentsPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
+export function PaymentsPanel({
+  onOpenDeposit,
+  embedded = false,
+  onCloseDrawer,
+}: {
+  onOpenDeposit: () => void;
+  embedded?: boolean;
+  onCloseDrawer?: () => void;
+}) {
+  const { address, isConnected, chainId } = useAccount();
+  const { connect, connectors, isPending: connecting } = useConnect();
+  const { disconnect } = useDisconnect();
+  const { switchChain } = useSwitchChain();
+  const wrongChain = isConnected && chainId !== bsc.id;
   const {
     network,
     refreshNetwork,
     payAddress,
     keyringMode,
+    unlocking,
+    unlockWithWallet,
+    unlockLocalTestVault,
+    lockVault,
     contacts,
     schedules,
     rules,
@@ -111,14 +136,14 @@ export function PaymentsPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) 
   }
 
   const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: "overview", label: "Overview", icon: <Shield className="w-3.5 h-3.5" /> },
-    { id: "vault", label: "Vault & Rules", icon: <Users className="w-3.5 h-3.5" /> },
+    { id: "overview", label: "Vault", icon: <Shield className="w-3.5 h-3.5" /> },
+    { id: "vault", label: "Rules", icon: <Users className="w-3.5 h-3.5" /> },
     { id: "privacy", label: "Privacy", icon: <EyeOff className="w-3.5 h-3.5" /> },
-    { id: "network", label: "BSC v2", icon: <Activity className="w-3.5 h-3.5" /> },
+    { id: "network", label: "Settings", icon: <Settings className="w-3.5 h-3.5" /> },
   ];
 
-  return (
-    <Card className="flex flex-col h-[calc(100vh-9.5rem)] lg:h-[calc(100vh-6rem)] min-h-[520px] overflow-hidden">
+  const inner = (
+    <>
       <div className="px-3.5 pt-3.5 pb-3 border-b border-[var(--border-subtle)] bg-white/[0.015]">
         <div role="tablist" aria-label="Vault sections" className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#06101C] border border-[var(--border-subtle)]">
           {tabs.map((t) => (
@@ -566,6 +591,78 @@ export function PaymentsPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) 
         {tab === "network" && (
           <>
             <div className="rounded-xl bg-[#10243A] border border-[var(--border-subtle)] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                  Wallet & Vault
+                </h3>
+                <Badge tone={keyringMode === "wallet" ? "shield" : keyringMode === "local-test" ? "sand" : "neutral"}>
+                  {keyringMode === "wallet" ? "Wallet Keyring" : keyringMode === "local-test" ? "Local Vault" : "Locked"}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {!isConnected ? (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={connecting}
+                    onClick={() => {
+                      const injectedConn = connectors[0];
+                      if (injectedConn) connect({ connector: injectedConn, chainId: bsc.id });
+                    }}
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    {connecting ? "Connecting…" : "Connect BSC"}
+                  </Button>
+                ) : wrongChain ? (
+                  <Button size="sm" variant="danger" onClick={() => switchChain({ chainId: bsc.id })}>
+                    Switch to BSC
+                  </Button>
+                ) : (
+                  <>
+                    {keyringMode !== "wallet" && (
+                      <Button size="sm" variant="shield" disabled={unlocking} onClick={unlockWithWallet}>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        {unlocking ? "Signing…" : "Derive Keyring"}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        disconnect();
+                        lockVault();
+                      }}
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Disconnect
+                    </Button>
+                  </>
+                )}
+                <Button size="sm" variant="secondary" onClick={onOpenDeposit}>
+                  <ArrowDownToLine className="w-3.5 h-3.5 text-[var(--accent-sand)]" />
+                  Deposit
+                </Button>
+                {keyringMode === "locked" ? (
+                  <Button size="sm" variant="secondary" disabled={unlocking} onClick={unlockLocalTestVault}>
+                    <Lock className="w-3.5 h-3.5" />
+                    Unlock Vault
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="ghost" onClick={lockVault}>
+                    <Lock className="w-3.5 h-3.5" />
+                    Lock Vault
+                  </Button>
+                )}
+              </div>
+              {isConnected && address && (
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-muted)]">Connected wallet</span>
+                  <CopyChip value={address} label={address.slice(0, 6) + "…" + address.slice(-4)} />
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-[#10243A] border border-[var(--border-subtle)] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                   Live AnomaPay v2 Probe
@@ -643,9 +740,46 @@ export function PaymentsPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) 
                 </li>
               </ul>
             </div>
+
+            <div className="rounded-xl bg-[#10243A] border border-[var(--border-subtle)] p-4 space-y-2.5 text-xs">
+              <h3 className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                <HelpCircle className="w-3.5 h-3.5 text-[var(--accent-sand)]" />
+                About Manil
+              </h3>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                Encrypted local payment memory with shielded AnomaPay transfers on BSC mainnet.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-[11px]">
+                <Link
+                  href="/"
+                  onClick={onCloseDrawer}
+                  className="text-[var(--accent-sand)] hover:text-[var(--accent-sand-strong)] hover:underline"
+                >
+                  Homepage
+                </Link>
+                <a
+                  href="https://github.com/onlysniper447-stack/manil"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[var(--accent-sand)] hover:text-[var(--accent-sand-strong)] hover:underline"
+                >
+                  GitHub <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
           </>
         )}
       </div>
+    </>
+  );
+
+  if (embedded) {
+    return <div className="flex-1 min-h-0 flex flex-col overflow-hidden">{inner}</div>;
+  }
+
+  return (
+    <Card className="flex flex-col h-[calc(100vh-9.5rem)] lg:h-[calc(100vh-6rem)] min-h-[520px] overflow-hidden">
+      {inner}
     </Card>
   );
 }

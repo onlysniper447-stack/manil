@@ -319,7 +319,7 @@ export function ChatPanel({ onOpenDeposit }: { onOpenDeposit: () => void }) {
   }
 
   return (
-    <Card className="flex flex-col h-[calc(100vh-9.5rem)] lg:h-[calc(100vh-6rem)] min-h-[520px] overflow-hidden">
+    <Card className="flex flex-col h-[calc(100vh-6.25rem)] min-h-[540px] overflow-hidden">
       {/* Header */}
       <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-white/[0.015]">
         <div className="flex items-center gap-2.5">
